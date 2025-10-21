@@ -1,4 +1,4 @@
-package com.example.webservicedynamiskaendpoints_uppgift4.model;
+package com.elie.webservicedynamiskaendpoints_uppgift4.model;
 
 // ---------------------------------------------------
 // MODELL (Record)

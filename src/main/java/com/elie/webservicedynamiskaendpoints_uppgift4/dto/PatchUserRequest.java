@@ -1,4 +1,4 @@
-package com.example.webservicedynamiskaendpoints_uppgift4.dto;
+package com.elie.webservicedynamiskaendpoints_uppgift4.dto;
 
 // ---------------------------------------------------
 // DTO – PATCH /users/{id} (partiell uppdatering)

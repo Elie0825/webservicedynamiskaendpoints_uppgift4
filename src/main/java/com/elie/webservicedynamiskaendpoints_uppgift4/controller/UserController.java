@@ -1,10 +1,9 @@
-package com.example.webservicedynamiskaendpoints_uppgift4.controller;
+package com.elie.webservicedynamiskaendpoints_uppgift4.controller;
 
-
-import com.example.webservicedynamiskaendpoints_uppgift4.model.User;
-import com.example.webservicedynamiskaendpoints_uppgift4.dto.CreateUserRequest;
-import com.example.webservicedynamiskaendpoints_uppgift4.dto.ReplaceUserRequest;
-import com.example.webservicedynamiskaendpoints_uppgift4.dto.PatchUserRequest;
+import com.elie.webservicedynamiskaendpoints_uppgift4.model.User;
+import com.elie.webservicedynamiskaendpoints_uppgift4.dto.CreateUserRequest;
+import com.elie.webservicedynamiskaendpoints_uppgift4.dto.ReplaceUserRequest;
+import com.elie.webservicedynamiskaendpoints_uppgift4.dto.PatchUserRequest;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,18 +17,15 @@ import java.util.concurrent.atomic.AtomicLong;
 @RequestMapping("/users")
 public class UserController {
 
-    // ---------------------------------------------------
-    // FÄLT
-    // ---------------------------------------------------
+
     private final List<User> users = new ArrayList<>(List.of(
             new User(1, "User1", "123", true),
             new User(2, "User2", "123", false)
     ));
-    private final AtomicLong seq = new AtomicLong(users.size());
+    private final AtomicLong seq = new AtomicLong(
+            users.stream().mapToLong(User::id).max().orElse(0)
+    );
 
-    // ---------------------------------------------------
-    // GET – Hämta resurser
-    // ---------------------------------------------------
 
     // GET /users -> lista alla användare
     @GetMapping
@@ -45,21 +41,22 @@ public class UserController {
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
     }
 
-    // (Extra från uppgiften) GET /users/newUser -> returnera en ny User direkt
+    // GET /users/newUser -> returnera en ny User direkt (U3)
     @GetMapping("/newUser")
-    public User newUser() { return new User(0, "Benny", "123", true); }
-
-    // (Extra) GET /users/by-username/{username} -> demo av @PathVariable
-    @GetMapping("/by-username/{username}")
-    public User getByUsername(@PathVariable String username) {
-        return new User(0, username, "123", true);
+    public User newUser() {
+        return new User(0, "Elie", "123", true);
     }
 
-    // ---------------------------------------------------
-    // POST – Skapa (JSON body)
-    // ---------------------------------------------------
+    @GetMapping({"/new", "/new/{username}"})
+    public User newUserWithName(@PathVariable(required = false) String username) {
+        String name = (username == null || username.isBlank()) ? "Jad" : username;
+        return new User(0, name, "123", true);
+    }
 
-    // POST /users
+
+
+
+    // POST /users (JSON-body)
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<User> create(@RequestBody CreateUserRequest body) {
         long id = seq.incrementAndGet();
@@ -69,9 +66,15 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.CREATED).body(u);
     }
 
-    // ---------------------------------------------------
-    // DELETE – Ta bort
-    // ---------------------------------------------------
+    // POST /users/param?username=... (RequestParam-variant enligt uppgift)
+    @PostMapping("/param")
+    public ResponseEntity<User> addParam(@RequestParam String username) {
+        long id = seq.incrementAndGet();
+        User u = new User(id, username, "123", true);
+        users.add(u);
+        return ResponseEntity.status(HttpStatus.CREATED).body(u);
+    }
+
 
     // DELETE /users/{id}
     @DeleteMapping("/{id}")
@@ -81,18 +84,19 @@ public class UserController {
                 : ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     }
 
-    // ---------------------------------------------------
-    // PUT – Ersätt (JSON body, idempotent)
-    // ---------------------------------------------------
+
 
     // PUT /users/{id}
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<User> replace(@PathVariable long id,
                                         @RequestBody ReplaceUserRequest body) {
+        // Basvalidering: PUT ska ha alla fält
+        if (body.username() == null || body.password() == null || body.enabled() == null)
+            return ResponseEntity.badRequest().build();
+
         for (int i = 0; i < users.size(); i++) {
             if (users.get(i).id() == id) {
-                boolean enabled = body.enabled() == null ? false : body.enabled(); // enkel default
-                User updated = new User(id, body.username(), body.password(), enabled);
+                User updated = new User(id, body.username(), body.password(), body.enabled());
                 users.set(i, updated);
                 return ResponseEntity.ok(updated);
             }
@@ -100,9 +104,7 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     }
 
-    // ---------------------------------------------------
-    // PATCH – Partiell uppdatering (JSON body)
-    // ---------------------------------------------------
+
 
     // PATCH /users/{id}
     @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)

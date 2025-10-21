@@ -1,4 +1,4 @@
-package com.example.webservicedynamiskaendpoints_uppgift4;
+package com.elie.webservicedynamiskaendpoints_uppgift4;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
